@@ -93,11 +93,33 @@ navButtons.forEach((button) => {
   });
 });
 
+// Demo login: keep Apple Keychain / browser password managers from offering
+// autofill (it shows up in screen recordings). Password managers key off
+// type="password" / type="email" and login autocomplete hints, so the fields
+// become plain text inputs and the password is masked with CSS instead.
+document.querySelectorAll(".login-panel form input").forEach((input, i) => {
+  if (input.type === "password") {
+    input.type = "text";
+    input.classList.add("is-masked");
+  } else if (input.type === "email") {
+    input.type = "text";
+  }
+  input.setAttribute("autocomplete", "off");
+  input.setAttribute("autocapitalize", "off");
+  input.setAttribute("autocorrect", "off");
+  input.setAttribute("spellcheck", "false");
+  input.setAttribute("name", `demo-field-${i}`);
+  input.setAttribute("data-1p-ignore", "");
+  input.setAttribute("data-lpignore", "true");
+  input.setAttribute("data-bwignore", "");
+  input.setAttribute("data-form-type", "other");
+});
+
 document.querySelectorAll(".field__toggle").forEach((toggle) => {
   toggle.addEventListener("click", () => {
     const input = toggle.previousElementSibling;
-    const isHidden = input.type === "password";
-    input.type = isHidden ? "text" : "password";
+    const isHidden = input.classList.contains("is-masked");
+    input.classList.toggle("is-masked", !isHidden);
     toggle.textContent = isHidden ? "Hide" : "Show";
   });
 });

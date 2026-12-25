@@ -677,6 +677,12 @@ body.is-framed .login-layout--carousel .login-panel__mark {
   color: var(--color-grey-600);
 }
 
+/* Password masking without type="password" (keeps Keychain autofill away). */
+.field input.is-masked {
+  -webkit-text-security: disc;
+  text-security: disc;
+}
+
 .field--password {
   position: relative;
 }
