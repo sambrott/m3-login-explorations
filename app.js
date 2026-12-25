@@ -333,6 +333,11 @@ function setupCarouselControls(root) {
 
   swipeArea.addEventListener("pointerdown", (event) => {
     if (event.pointerType === "mouse" && event.button !== 0) return;
+    // Dragging the globe spins it; it never changes the slide.
+    if (event.target.closest(".earth-container, .feature-hero__earth, canvas")) {
+      swipe = null;
+      return;
+    }
     swipe = { id: event.pointerId, x: event.clientX, y: event.clientY, t: performance.now() };
   });
 

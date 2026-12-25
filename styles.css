@@ -3307,8 +3307,10 @@ body.is-framed .accordion-showcase--horizontal .accordion-panel:not(.is-active)[
     transform-origin: center center;
   }
 
+  /* Taller chat window so the conversation reads without the top message
+     being cut off; sized to fill the band above the copy. */
   .login-layout--carousel .carousel-slide[data-product="llm"] .m3-chat-demo {
-    --llm-chat-window-height: 13rem;
+    --llm-chat-window-height: 17rem;
   }
 }
 
@@ -3326,6 +3328,13 @@ body.is-framed .accordion-showcase--horizontal .accordion-panel:not(.is-active)[
   body .login-layout--carousel .carousel-showcase .carousel-slide.is-active[data-product="llm"] .m3-chat-demo,
   body.is-light-cards .login-layout--carousel .carousel-showcase .carousel-slide.is-active[data-product="llm"] .m3-chat-demo {
     transform: translateY(0) scale(0.8);
+  }
+}
+
+/* Mid-height phones: a shorter chat window still fits above the copy */
+@media (max-width: 960px) and (max-height: 640px) {
+  .login-layout--carousel .carousel-slide[data-product="llm"] .m3-chat-demo {
+    --llm-chat-window-height: 12rem;
   }
 }
 

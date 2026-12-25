@@ -124,10 +124,19 @@
     return sub;
   }
 
+  // On-screen size ÷ layout size: how much CSS transforms (e.g. the demo's
+  // phone scale-down) shrink this element. Rect-based measurements are divided
+  // by it so the ad isn't shrunk twice and docks in the right place.
+  function cssScale(el) {
+    if (!el || !el.offsetWidth) return 1;
+    const s = el.getBoundingClientRect().width / el.offsetWidth;
+    return s > 0 ? s : 1;
+  }
+
   function syncFloatSize(floatWrap, slot) {
-    const rect = slot.getBoundingClientRect();
-    const w = rect.width;
-    const h = rect.height;
+    // Layout size, not the on-screen (already scaled) size.
+    const w = slot.offsetWidth;
+    const h = slot.offsetHeight;
     if (w > 4 && h > 4) {
       floatWrap.style.width = `${w}px`;
       floatWrap.style.height = `${h}px`;
@@ -142,9 +151,10 @@
     const sl = slot.getBoundingClientRect();
     if (!fr.width || !sl.width) return { x: 0, y: 0 };
 
+    const k = cssScale(floatWrap.parentElement);
     return {
-      x: sl.left + sl.width / 2 - (fr.left + fr.width / 2),
-      y: sl.top + sl.height / 2 - (fr.top + fr.height / 2),
+      x: (sl.left + sl.width / 2 - (fr.left + fr.width / 2)) / k,
+      y: (sl.top + sl.height / 2 - (fr.top + fr.height / 2)) / k,
     };
   }
 

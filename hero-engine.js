@@ -23,7 +23,14 @@
     }
 
     engine.setVisible?.(true);
-    engine.resize?.();
+    // Resizing (WebGL globe especially) is costly: only when the size changed.
+    const w = container.clientWidth;
+    const h = container.clientHeight;
+    if (container._heroW !== w || container._heroH !== h) {
+      container._heroW = w;
+      container._heroH = h;
+      engine.resize?.();
+    }
 
     if (document.body.classList.contains("is-animations-muted")) {
       engine.pause?.();
@@ -109,7 +116,15 @@
     });
   }
 
+  // Slide changes: let the crossfade start on a clean frame, then pause /
+  // resume the hero animations (doing it in the same frame caused a ~170ms stall).
+  let cardsTimer = 0;
   window.addEventListener("m3:cards-changed", () => {
+    clearTimeout(cardsTimer);
+    cardsTimer = setTimeout(syncCards, 120);
+  });
+
+  function syncCards() {
     document.querySelectorAll(".approach .accordion-panel__hero[data-hero], .approach .color-panel__hero[data-hero], .approach .carousel-slide__hero[data-hero]").forEach((container) => {
       if (!isHeroApproachActive(container)) return;
       if (!mounted.has(container) && container.dataset.mounted !== "pending") {
@@ -121,7 +136,7 @@
       if (!isHeroApproachActive(container)) return;
       syncHeroState(container, engine);
     });
-  });
+  }
 
   function syncAnimationsMuted(isMuted) {
     mounted.forEach((engine, container) => {
