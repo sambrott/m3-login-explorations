@@ -3212,6 +3212,19 @@ body.is-framed .accordion-showcase--horizontal .accordion-panel:not(.is-active)[
     margin: 0 auto 0.6rem;
   }
 
+  /* Same transition as desktop; on phones, give the fading slides and the
+     drifting copy/animation their own GPU layers so iPhones don't repaint
+     the whole card every frame of the fade. */
+  .login-layout--carousel .carousel-slide {
+    will-change: opacity;
+    backface-visibility: hidden;
+  }
+
+  .login-layout--carousel .carousel-slide__overlay,
+  .login-layout--carousel .carousel-slide__hero {
+    will-change: translate;
+  }
+
   /* Dots only on phones: swipe or tap a dot, no arrow buttons */
   .login-layout--carousel .carousel-showcase__viewport {
     touch-action: pan-y;
@@ -3287,8 +3300,17 @@ body.is-framed .accordion-showcase--horizontal .accordion-panel:not(.is-active)[
     container-type: size;
   }
 
+  /* Lamp: a square as tall as the band (the SVG is drawn "cover", which
+     cropped its top and base in the wide, short band). */
+  .login-layout--carousel .carousel-slide[data-product="m3send"] .feature-hero__lamp {
+    width: auto;
+    min-width: 0;
+    height: 100%;
+    aspect-ratio: 1 / 1;
+  }
+
   .login-layout--carousel .carousel-showcase .carousel-slide.is-active[data-product="m3send"] .feature-hero__lamp {
-    transform: translate(-50%, -50%) scale(0.78);
+    transform: translate(-50%, -50%) scale(1);
   }
 
   .login-layout--carousel .carousel-showcase .carousel-slide[data-product="ads"] .m3-ads-demo,
@@ -3317,7 +3339,7 @@ body.is-framed .accordion-showcase--horizontal .accordion-panel:not(.is-active)[
 /* Phone carousel: size the animation to the room between heading and copy */
 @media (max-width: 960px) and (min-height: 760px) {
   .login-layout--carousel .carousel-showcase .carousel-slide.is-active[data-product="m3send"] .feature-hero__lamp {
-    transform: translate(-50%, -50%) scale(1.1);
+    transform: translate(-50%, -50%) scale(1);
   }
 
   body .login-layout--carousel .carousel-showcase .carousel-slide.is-active[data-product="ads"] .m3-ads-demo,

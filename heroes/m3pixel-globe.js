@@ -1,13 +1,17 @@
 (function () {
   window.M3Heroes = window.M3Heroes || {};
 
+  // Phones: the globe fills the card, so it spins faster on its own and is not
+  // draggable (a sideways swipe anywhere on the card changes the slide).
+  const IS_PHONE = window.matchMedia("(max-width: 960px)").matches;
+
   const GLOBE_OPTIONS = {
     autoRotate: true,
-    autoRotateSpeed: -0.5,
+    autoRotateSpeed: IS_PHONE ? -1.4 : -0.5,
     autoRotateDelay: 0,
     autoRotateStart: 800,
-    draggable: true,
-    grabCursor: true,
+    draggable: !IS_PHONE,
+    grabCursor: !IS_PHONE,
     mapLandColor: "#121212",
     mapSeaColor: "#1a1a1a",
     mapBorderColor: "#242424",

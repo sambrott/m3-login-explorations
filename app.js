@@ -333,8 +333,10 @@ function setupCarouselControls(root) {
 
   swipeArea.addEventListener("pointerdown", (event) => {
     if (event.pointerType === "mouse" && event.button !== 0) return;
-    // Dragging the globe spins it; it never changes the slide.
-    if (event.target.closest(".earth-container, .feature-hero__earth, canvas")) {
+    // Desktop: dragging the globe spins it and never changes the slide.
+    // Phones: the globe isn't draggable, so swipes anywhere change the slide.
+    const isPhone = window.matchMedia("(max-width: 960px)").matches;
+    if (!isPhone && event.target.closest(".earth-container, .feature-hero__earth, canvas")) {
       swipe = null;
       return;
     }
