@@ -297,23 +297,23 @@ function setupCarouselControls(root) {
   let lastIndex = Math.max(0, slides.findIndex((slide) => slide.classList.contains("is-active")));
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-  // Soft sideways drift on the copy + hero while the slides crossfade (CSS).
+  // Sideways drift on the copy + hero, timed with the slide fade in CSS:
+  // the old slide eases out first, the new one glides in just after.
   function animateCarouselSwap(fromSlide, toSlide, direction) {
     if (reduceMotion.matches || !fromSlide || !toSlide || fromSlide === toSlide) return;
-    const distance = 28 * direction;
-    const easing = "cubic-bezier(0.22, 1, 0.36, 1)";
+    const distance = 24 * direction;
     const parts = (slide) => slide.querySelectorAll(".carousel-slide__overlay, .carousel-slide__hero");
 
     parts(fromSlide).forEach((el) => {
       el.animate(
         [{ translate: "0 0" }, { translate: `${-distance}px 0` }],
-        { duration: 700, easing }
+        { duration: 420, easing: "cubic-bezier(0.4, 0, 1, 1)" }
       );
     });
     parts(toSlide).forEach((el) => {
       el.animate(
         [{ translate: `${distance}px 0` }, { translate: "0 0" }],
-        { duration: 900, easing }
+        { duration: 820, delay: 220, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "backwards" }
       );
     });
   }
@@ -325,6 +325,37 @@ function setupCarouselControls(root) {
     cycler.setActive(cycler.getIndex() + delta);
     cycler.noteInteraction();
   }
+
+  // Swipe the showcase left/right to change slides (touch, pen or mouse drag).
+  const swipeArea = root.querySelector(".carousel-showcase__viewport") || root;
+  let swipe = null;
+  let suppressClick = false;
+
+  swipeArea.addEventListener("pointerdown", (event) => {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    swipe = { id: event.pointerId, x: event.clientX, y: event.clientY, t: performance.now() };
+  });
+
+  swipeArea.addEventListener("pointerup", (event) => {
+    if (!swipe || swipe.id !== event.pointerId) return;
+    const dx = event.clientX - swipe.x;
+    const dy = event.clientY - swipe.y;
+    const fast = performance.now() - swipe.t < 600;
+    swipe = null;
+    if (Math.abs(dx) > (fast ? 35 : 60) && Math.abs(dx) > Math.abs(dy) * 1.3) {
+      suppressClick = true; // don't also follow a button the swipe started on
+      setTimeout(() => { suppressClick = false; }, 0);
+      navigate(dx < 0 ? 1 : -1);
+    }
+  });
+
+  swipeArea.addEventListener("pointercancel", () => { swipe = null; });
+  swipeArea.addEventListener("click", (event) => {
+    if (suppressClick) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  }, true);
 
   prevBtn?.addEventListener("click", () => navigate(-1));
   nextBtn?.addEventListener("click", () => navigate(1));
