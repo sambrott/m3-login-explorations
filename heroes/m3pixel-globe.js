@@ -2,7 +2,10 @@
   window.M3Heroes = window.M3Heroes || {};
 
   const GLOBE_OPTIONS = {
-    autoRotate: false,
+    autoRotate: true,
+    autoRotateSpeed: -0.5,
+    autoRotateDelay: 0,
+    autoRotateStart: 800,
     draggable: true,
     grabCursor: true,
     mapLandColor: "#121212",
@@ -47,18 +50,50 @@
     { lat: 25.2048, lng: 55.2708 },
     { lat: 43.6532, lng: -79.3832 },
     { lat: 49.2827, lng: -123.1207 },
+    { lat: 35.9606, lng: -83.9207 },
+    { lat: 36.1627, lng: -86.7816 },
+    { lat: 35.2271, lng: -80.8431 },
+    { lat: 39.9526, lng: -75.1652 },
+    { lat: 40.4406, lng: -79.9959 },
+    { lat: 42.3314, lng: -83.0458 },
+    { lat: 39.9612, lng: -82.9988 },
+    { lat: 38.2527, lng: -85.7585 },
+    { lat: 27.9506, lng: -82.4572 },
+    { lat: 28.5383, lng: -81.3792 },
+    { lat: 30.2672, lng: -97.7431 },
+    { lat: 33.4484, lng: -112.074 },
+    { lat: 44.9778, lng: -93.265 },
+    { lat: 39.0997, lng: -94.5786 },
+    { lat: 35.7796, lng: -78.6382 },
   ];
 
-  const ANIMATION_DURATION = 750;
-  const VISIT_INTERVAL_MS = 2200;
-  const RING_PULSE_SCALE_START = 0.42;
-  const RING_PULSE_SCALE_END = 2.65;
-  const CORE_VISIBLE_SCALE = 0.11;
-  const M3_ORANGE = "#e35526";
-  const M3_ORANGE_VIBRANT = "#ff906b";
+  // Dot behavior is modeled on m3pixel.com (measured from the live site, Dec 2026).
+  // m3pixel plots live visits: ~32 on load, then a poll every 5s that adds 1–6.
+  // We run a bit busier than that (45 on load, 2–7 every 4s).
+  // Each dot waits a random 1–10s, fades in, swells to 10x, settles to a small
+  // ring + center point, and stays put. Here the visits are simulated.
+  const DOT_SVG =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 19.8 19.8">' +
+    '<circle cx="9.9" cy="9.9" r="7.8" style="fill:none;stroke:#e35425"/>' +
+    '<circle cx="9.9" cy="9.9" r="2" style="fill:#e35425"/></svg>';
+
+  const DOT_FADE_IN_MS = 700;
+  const DOT_SWELL_MS = 700;
+  const DOT_SETTLE_MS = 750;
+  const DOT_FADE_OUT_MS = 500;
+  const DOT_PEAK_SCALE = 0.25;
+  const DOT_RESTING_SCALE = 0.025;
+
+  const INITIAL_VISITS = 45; // dots queued when the globe loads
+  const POLL_INTERVAL_MS = 4000; // how often new visits "arrive"
+  const VISITS_PER_POLL_MIN = 2;
+  const VISITS_PER_POLL_MAX = 7;
+  const APPEAR_DELAY_MIN_MS = 1000; // random wait before a queued dot shows
+  const APPEAR_DELAY_MAX_MS = 10000;
+  const DOT_LIFETIME_MIN_MS = 45000; // how long a dot stays before fading out
+  const DOT_LIFETIME_MAX_MS = 75000;
 
   let mapSvgPromise = null;
-  let dotImagesPromise = null;
 
   function svgToDataUrl(svg) {
     return `data:image/svg+xml,${encodeURIComponent(svg)}`;
@@ -75,37 +110,7 @@
   }
 
   function loadDotImages() {
-    if (!dotImagesPromise) {
-      dotImagesPromise = (async () => {
-        async function loadSvgAsset(path) {
-          const response = await fetch(path);
-          if (!response.ok) throw new Error(`Failed to load ${path}`);
-          return svgToDataUrl(await response.text());
-        }
-
-        async function loadOptionalPng(path) {
-          const response = await fetch(path);
-          if (!response.ok) return null;
-          const blob = await response.blob();
-          return await new Promise((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(reader.result);
-            reader.onerror = reject;
-            reader.readAsDataURL(blob);
-          });
-        }
-
-        const [pngCore, ring] = await Promise.all([
-          loadOptionalPng("assets/globe-point.png"),
-          loadSvgAsset("assets/globe-point-ring.svg"),
-        ]);
-
-        const core = pngCore || (await loadSvgAsset("assets/globe-point.svg"));
-
-        return { core, ring };
-      })();
-    }
-    return dotImagesPromise;
+    return Promise.resolve({ dot: svgToDataUrl(DOT_SVG) });
   }
 
   function emptyEngine() {
@@ -131,231 +136,119 @@
     }, 650);
   }
 
-  function visitKey(location) {
-    return `${location.lat},${location.lng}`;
+  function randomBetween(min, max) {
+    return min + Math.random() * (max - min);
   }
 
-  function randomVisitDelay() {
-    return Math.random() * 9000 + 1000;
-  }
+  // m3pixel's real traffic is mostly US (East Coast heavy), so weight toward it.
+  const US_SHARE = 0.75;
+  const isUs = (l) => l.lat > 24 && l.lat < 50 && l.lng > -130 && l.lng < -65;
+  const US_LOCATIONS = VISIT_LOCATIONS.filter(isUs);
+  const WORLD_LOCATIONS = VISIT_LOCATIONS.filter((l) => !isUs(l));
 
-  function createVisitMarker(earth, images, location) {
-    const spriteOptions = {
-      location,
-      occlude: true,
-      imageAlphaOnly: true,
-      color: M3_ORANGE,
-      imageResolution: 128,
-      offset: 0,
-    };
-
-    const core = earth.addSprite({
-      ...spriteOptions,
-      color: M3_ORANGE_VIBRANT,
-      image: images.core,
-      scale: 0,
-    });
-
-    const ring = earth.addSprite({
-      ...spriteOptions,
-      image: images.ring,
-      scale: RING_PULSE_SCALE_START,
-      opacity: 0,
-    });
-
-    if (!core || !ring) {
-      core?.remove?.();
-      ring?.remove?.();
-      return null;
-    }
-
+  function pickVisitLocation() {
+    const pool = Math.random() < US_SHARE ? US_LOCATIONS : WORLD_LOCATIONS;
+    const location = pool[Math.floor(Math.random() * pool.length)];
     return {
-      core,
-      ring,
-      removed: false,
-      remove() {
-        if (this.removed) return;
-        this.removed = true;
-        this.core.remove?.();
-        this.ring.remove?.();
-      },
+      lat: location.lat + (Math.random() - 0.5) * 1.5,
+      lng: location.lng + (Math.random() - 0.5) * 1.5,
     };
   }
 
-  function pulseOuterRing(marker, onComplete) {
-    if (marker.removed) {
-      onComplete?.();
-      return;
+  function createVisitSimulation(earth, images) {
+    const timers = new Set();
+    const dots = new Set();
+    let pollId = null;
+    let paused = false;
+
+    function later(fn, ms) {
+      const id = window.setTimeout(() => {
+        timers.delete(id);
+        fn();
+      }, ms);
+      timers.add(id);
     }
 
-    const { ring } = marker;
-    ring.scale = RING_PULSE_SCALE_START;
-    ring.opacity = 0;
-
-    ring.animate("opacity", 0.62, {
-      duration: 120,
-      easing: "out-quad",
-      complete: () => {
-        if (marker.removed) {
-          onComplete?.();
-          return;
-        }
-
-        ring.animate("scale", RING_PULSE_SCALE_END, {
-          duration: ANIMATION_DURATION,
-          easing: "out-quad",
-        });
-
-        ring.animate("opacity", 0, {
-          duration: ANIMATION_DURATION,
-          easing: "in-quad",
-          complete: () => {
-            if (marker.removed) {
-              onComplete?.();
-              return;
-            }
-
-            ring.scale = RING_PULSE_SCALE_START;
-            onComplete?.();
-          },
-        });
-      },
-    });
-  }
-
-  function animateVisitDot(marker, activeMarkers, key) {
-    const startDelay = randomVisitDelay();
-    let pulseTimer = null;
-    let fadeTimer = null;
-
-    function clearPulseLoop() {
-      if (pulseTimer) window.clearTimeout(pulseTimer);
-      pulseTimer = null;
-    }
-
-    function schedulePulseLoop() {
-      if (marker.removed) return;
-
-      pulseOuterRing(marker, () => {
-        pulseTimer = window.setTimeout(schedulePulseLoop, 110);
+    function removeDot(dot) {
+      if (!dots.has(dot)) return;
+      dots.delete(dot);
+      dot.animate("opacity", 0, {
+        duration: DOT_FADE_OUT_MS,
+        easing: "in-quad",
+        complete: () => dot.remove?.(),
       });
     }
 
-    function fadeOutVisit() {
-      if (marker.removed) return;
-      clearPulseLoop();
+    function showDot() {
+      const dot = earth.addSprite({
+        location: pickVisitLocation(),
+        image: images.dot,
+        imageResolution: 128,
+        occlude: true,
+        scale: 0,
+        opacity: 0,
+      });
+      if (!dot) return;
+      dots.add(dot);
 
-      marker.core.animate("scale", CORE_VISIBLE_SCALE * 0.45, {
-        duration: ANIMATION_DURATION,
+      // Fade in, swell, then settle to a small resting dot.
+      dot.animate("opacity", 1, {
+        duration: DOT_FADE_IN_MS,
         easing: "in-out-quad",
         complete: () => {
-          if (marker.removed) return;
-
-          marker.core.animate("scale", CORE_VISIBLE_SCALE * 0.08, {
-            duration: ANIMATION_DURATION,
-            easing: "in-out-quad",
+          dot.animate("scale", DOT_PEAK_SCALE, {
+            duration: DOT_SWELL_MS,
+            easing: "out-quad",
             complete: () => {
-              window.setTimeout(() => {
-                if (marker.removed) return;
-
-                marker.core.animate("scale", 0, {
-                  duration: ANIMATION_DURATION,
-                  easing: "in-quad",
-                  complete: () => {
-                    delete activeMarkers[key];
-                    marker.remove();
-                  },
-                });
-
-                marker.ring.animate("opacity", 0, {
-                  duration: ANIMATION_DURATION,
-                  easing: "in-quad",
-                });
-              }, randomVisitDelay());
+              dot.animate("scale", DOT_RESTING_SCALE, {
+                duration: DOT_SETTLE_MS,
+                easing: "in-out-quad",
+              });
             },
           });
         },
       });
+
+      later(() => removeDot(dot), randomBetween(DOT_LIFETIME_MIN_MS, DOT_LIFETIME_MAX_MS));
     }
 
-    window.setTimeout(() => {
-      if (marker.removed) return;
-
-      marker.core.animate("scale", CORE_VISIBLE_SCALE, {
-        duration: ANIMATION_DURATION,
-        easing: "out-quad",
-        complete: () => {
-          if (marker.removed) return;
-
-          schedulePulseLoop();
-          fadeTimer = window.setTimeout(fadeOutVisit, ANIMATION_DURATION * 4.5);
-        },
-      });
-    }, startDelay);
-  }
-
-  function addVisitDot(earth, images, activeMarkers, location) {
-    const key = visitKey(location);
-    if (activeMarkers[key]) return null;
-
-    const marker = createVisitMarker(earth, images, location);
-    if (!marker) return null;
-
-    activeMarkers[key] = marker;
-    animateVisitDot(marker, activeMarkers, key);
-    return marker;
-  }
-
-  function pickVisitLocation() {
-    const location = VISIT_LOCATIONS[Math.floor(Math.random() * VISIT_LOCATIONS.length)];
-    return {
-      lat: location.lat + (Math.random() - 0.5) * 0.35,
-      lng: location.lng + (Math.random() - 0.5) * 0.35,
-    };
-  }
-
-  function createVisitSimulation(earth, images, activeMarkers) {
-    const timeouts = new Set();
-    let intervalId = null;
-    let paused = false;
-
-    function scheduleVisit(delayMs) {
-      const timeoutId = window.setTimeout(() => {
-        timeouts.delete(timeoutId);
-        if (!paused) addVisitDot(earth, images, activeMarkers, pickVisitLocation());
-      }, delayMs);
-      timeouts.add(timeoutId);
+    function queueVisits(count) {
+      for (let i = 0; i < count; i += 1) {
+        later(() => {
+          if (!paused) showDot();
+        }, randomBetween(APPEAR_DELAY_MIN_MS, APPEAR_DELAY_MAX_MS));
+      }
     }
 
-    function startInterval() {
-      intervalId = window.setInterval(() => {
-        addVisitDot(earth, images, activeMarkers, pickVisitLocation());
-      }, VISIT_INTERVAL_MS);
+    function poll() {
+      queueVisits(Math.round(randomBetween(VISITS_PER_POLL_MIN, VISITS_PER_POLL_MAX)));
     }
 
-    for (let i = 0; i < 4; i += 1) {
-      scheduleVisit(i * 450);
+    function startPolling() {
+      if (pollId) return;
+      pollId = window.setInterval(poll, POLL_INTERVAL_MS);
     }
-    startInterval();
+
+    queueVisits(INITIAL_VISITS);
+    startPolling();
 
     return {
       pause() {
         paused = true;
-        if (intervalId) window.clearInterval(intervalId);
-        intervalId = null;
-        timeouts.forEach((timeoutId) => window.clearTimeout(timeoutId));
-        timeouts.clear();
+        if (pollId) window.clearInterval(pollId);
+        pollId = null;
       },
       resume() {
         if (!paused) return;
         paused = false;
-        for (let i = 0; i < 2; i += 1) {
-          scheduleVisit(i * 450);
-        }
-        startInterval();
+        startPolling();
       },
       destroy() {
         this.pause();
+        timers.forEach((id) => window.clearTimeout(id));
+        timers.clear();
+        dots.forEach((dot) => dot.remove?.());
+        dots.clear();
       },
     };
   }
@@ -380,11 +273,10 @@
     }
 
     const earth = new Earth(mount, GLOBE_OPTIONS);
-    const activeMarkers = {};
     let visitSimulation = null;
 
     const onReady = () => {
-      visitSimulation = createVisitSimulation(earth, dotImages, activeMarkers);
+      visitSimulation = createVisitSimulation(earth, dotImages);
       scheduleBoundsUpdate(earth);
     };
 
@@ -401,7 +293,6 @@
       destroy() {
         resizeObserver.disconnect();
         visitSimulation?.destroy();
-        Object.values(activeMarkers).forEach((marker) => marker.remove?.());
         earth.destroy();
         container.innerHTML = "";
       },

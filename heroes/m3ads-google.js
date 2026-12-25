@@ -167,7 +167,8 @@
 
   function getBrowserOffscreen(container) {
     if (isCarouselCard(container)) {
-      return { xPercent: -118, opacity: 0.96 };
+      // Parked past the right edge of the carousel (the viewport clips it) and hidden.
+      return { xPercent: 130, opacity: 0 };
     }
     return isHorizontalCard(container)
       ? { xPercent: 118, opacity: 0.96 }
@@ -203,6 +204,7 @@
     let cancelled = false;
     let isPlaying = false;
     let rafId = null;
+    let nextPassCall = null;
     let stableW = 0;
     let stableH = 0;
     let stableCount = 0;
@@ -249,14 +251,16 @@
 
     function buildTimeline() {
       const horizontal = isHorizontalCard(container);
-      const browserExit = horizontal ? 118 : -118;
+      const carousel = isCarouselCard(container);
+      const browserExit = carousel ? 130 : horizontal ? 118 : -118;
 
+      // No gsap repeat: wrapping a repeating timeline reverts its tweens to their
+      // recorded start values (e.g. the slot ad back to visible). Each pass is a
+      // clean restart instead — see restartPass().
       const tl = gsap.timeline({
         paused: true,
-        repeat: -1,
-        repeatDelay: LOOP_DELAY,
         defaults: { ease: "power2.inOut" },
-        onRepeat: resetScene,
+        onComplete: scheduleNextPass,
       });
 
       tl.addLabel("intro", 0.2);
@@ -312,7 +316,7 @@
       }
 
       tl.addLabel("browser", "intro+=1.5");
-      tl.to(browser, { xPercent: 0, duration: 0.82, ease: "power3.out" }, "browser");
+      tl.to(browser, { xPercent: 0, opacity: 1, duration: 0.82, ease: "power3.out" }, "browser");
       tl.to(floatWrap, { scale: 1, duration: 0.68, ease: "power2.out" }, "browser+=0.12");
 
       tl.addLabel("dock", "browser+=0.82");
@@ -329,23 +333,30 @@
         "dock"
       );
 
-      tl.add(
-        makeLiquidGlowTL(slotGlowBlob, {
-          onReveal: (amount) => {
-            gsap.set(slotPlaceholder, { opacity: 1 - amount });
-            gsap.set(slotAd, { opacity: amount, scale: 1 });
-          },
-        }),
-        "dock+=0.58"
+      // The slot stays blank until the floating ad has landed on it, then the
+      // ad hands off to the slot and a glow sweeps across it.
+      tl.addLabel("landed", "dock+=0.88");
+      tl.call(
+        () => {
+          gsap.set(slotPlaceholder, { opacity: 0 });
+          gsap.set(slotAd, { opacity: 1, scale: 1 });
+        },
+        null,
+        "landed"
       );
-      tl.to(floatWrap, { opacity: 0, duration: 0.22, ease: "power2.in" }, "dock+=0.72");
+      tl.to(floatWrap, { opacity: 0, duration: 0.22, ease: "power2.in" }, "landed+=0.04");
+      tl.add(makeLiquidGlowTL(slotGlowBlob), "landed+=0.04");
 
-      tl.addLabel("complete", "dock+=1.65");
+      tl.addLabel("complete", "landed+=1.1");
       tl.to({}, { duration: FINAL_HOLD }, "complete");
       tl.addLabel("outro", `complete+=${FINAL_HOLD}`);
       tl.to(slotAd, { opacity: 0, scale: 1, duration: 0.38, ease: "power2.in" }, "outro");
       tl.to(slotPlaceholder, { opacity: 1, duration: 0.32 }, "outro+=0.06");
-      tl.to(browser, { xPercent: browserExit, duration: 0.72, ease: "power2.inOut" }, "outro+=0.12");
+      tl.to(
+        browser,
+        { xPercent: browserExit, opacity: carousel ? 0 : 0.96, duration: 0.72, ease: "power2.inOut" },
+        "outro+=0.12"
+      );
       tl.to(
         floatWrap,
         {
@@ -361,6 +372,29 @@
       tl.call(crossfadeIntroAds.bind(null, 0), null, "outro+=0.18");
 
       return tl;
+    }
+
+    function cancelNextPass() {
+      nextPassCall?.kill();
+      nextPassCall = null;
+    }
+
+    function restartPass() {
+      // Rewind first (this reverts tweens), then wipe recorded values, then put
+      // the scene in its first-pass state, then play.
+      master.pause(0);
+      master.invalidate();
+      resetScene();
+      master.play(0);
+    }
+
+    function scheduleNextPass() {
+      cancelNextPass();
+      nextPassCall = gsap.delayedCall(LOOP_DELAY, () => {
+        nextPassCall = null;
+        if (cancelled || !isPlaying || !master) return;
+        restartPass();
+      });
     }
 
     function cancelLayoutWait() {
@@ -381,17 +415,16 @@
         return;
       }
 
-      resetScene();
+      cancelNextPass();
 
       if (!master) {
+        resetScene();
         master = buildTimeline();
-      } else {
-        master.pause(0);
-        master.invalidate();
+        master.play(0);
+        return;
       }
 
-      master.restart(true);
-      master.play();
+      restartPass();
     }
 
     function waitForLayoutThenStart() {
@@ -424,6 +457,7 @@
         cancelled = true;
         isPlaying = false;
         cancelLayoutWait();
+        cancelNextPass();
         master?.kill();
         master = null;
         container.innerHTML = "";
@@ -432,6 +466,7 @@
       pause() {
         isPlaying = false;
         cancelLayoutWait();
+        cancelNextPass();
         master?.pause(0);
         resetScene();
       },

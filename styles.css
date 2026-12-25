@@ -19,7 +19,7 @@
   --radius-md: 1.5rem;
   --radius-lg: 2rem;
   --radius-xl: 30px;
-  --radius-pill: 100vw;
+  --radius-pill: calc(100vw / var(--zoom));
 
   --duration-medium: 0.25s;
   --duration-long: 0.35s;
@@ -32,7 +32,7 @@
   --shadow-high: 0px 1.4px 2.7px #00000002, 0px 3.5px 6.9px #00000003,
     0px 7.1px 14.2px #00000004, 0px 14.6px 29.2px #00000005, 0px 40px 80px #00000008;
 
-  --login-width: max(18rem, 33.333vw);
+  --login-width: max(18rem, calc(33.333vw / var(--zoom)));
   --frame-outer-user: 64px;
   --frame-inner-user: 0px;
   --carousel-login-share: 50%;
@@ -48,6 +48,8 @@
   --content-enter-duration: 0.42s;
   --content-exit-duration: 0.22s;
   --content-hover-expand-wait: 0.46s;
+  --ui-scale: 1.25;
+  --zoom: 1;
 }
 
 *,
@@ -69,6 +71,17 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Desktop renders at 125% (matches browser zoom 125% while the browser sits at 100%). */
+@media (min-width: 961px) {
+  :root {
+    --zoom: var(--ui-scale);
+  }
+
+  body {
+    zoom: var(--zoom);
+  }
+}
+
 button,
 input {
   font: inherit;
@@ -77,6 +90,10 @@ input {
 img {
   display: block;
   max-width: 100%;
+}
+
+.approach-nav-float[hidden] {
+  display: none !important;
 }
 
 .approach-nav-float {
@@ -94,7 +111,7 @@ img {
   align-items: center;
   gap: 0.65rem;
   min-width: 3rem;
-  max-width: min(18rem, calc(100vw - 2.5rem));
+  max-width: min(18rem, calc(calc(100vw / var(--zoom)) - 2.5rem));
   padding: 0.65rem 0.85rem 0.65rem 0.65rem;
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: var(--radius-md);
@@ -182,7 +199,7 @@ img {
   position: absolute;
   bottom: calc(100% + 0.65rem);
   left: 0;
-  width: min(18rem, calc(100vw - 2.5rem));
+  width: min(18rem, calc(calc(100vw / var(--zoom)) - 2.5rem));
   padding: 0.85rem;
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: var(--radius-md);
@@ -265,7 +282,7 @@ img {
   height: 1.45rem;
   padding: 0;
   border: 0;
-  border-radius: 100vw;
+  border-radius: calc(100vw / var(--zoom));
   background: rgba(255, 255, 255, 0.18);
   cursor: pointer;
   transition: background var(--duration-medium) var(--ease-out-quart);
@@ -314,7 +331,8 @@ body.is-framed .frame-inset-row {
 }
 
 .frame-inset-value,
-.frame-size-value {
+.frame-size-value,
+.carousel-split-value {
   min-width: 1.1rem;
   color: var(--color-white);
   font-family: var(--font-heading);
@@ -405,7 +423,7 @@ body.is-framed .frame-inset-row {
 
 .approach-stage {
   position: relative;
-  min-height: 100vh;
+  min-height: calc(100vh / var(--zoom));
   isolation: isolate;
 }
 
@@ -413,7 +431,7 @@ body.is-framed .frame-inset-row {
   position: absolute;
   inset: 0;
   width: 100%;
-  min-height: 100vh;
+  min-height: calc(100vh / var(--zoom));
   background:
     radial-gradient(#0000000d 1px, transparent 1px),
     linear-gradient(180deg, var(--color-white) 0%, var(--color-grey-100) 100%);
@@ -456,23 +474,23 @@ body.is-framed .frame-inset-row {
 .approach__logo {
   position: absolute;
   z-index: 15;
-  top: clamp(1.25rem, 2.5vw, 1.75rem);
-  left: clamp(1.25rem, 2.5vw, 1.75rem);
-  width: clamp(3.15rem, 5.2vw, 4rem);
+  top: clamp(1.25rem, calc(2.5vw / var(--zoom)), 1.75rem);
+  left: clamp(1.25rem, calc(2.5vw / var(--zoom)), 1.75rem);
+  width: clamp(3.15rem, calc(5.2vw / var(--zoom)), 4rem);
   height: auto;
   display: block;
   pointer-events: none;
 }
 
 body.is-framed .approach__logo {
-  top: calc(var(--frame-inner-user) + clamp(0.85rem, 1.8vw, 1.35rem));
-  left: calc(var(--frame-inner-user) + clamp(0.85rem, 1.8vw, 1.35rem));
+  top: calc(var(--frame-inner-user) + clamp(0.85rem, calc(1.8vw / var(--zoom)), 1.35rem));
+  left: calc(var(--frame-inner-user) + clamp(0.85rem, calc(1.8vw / var(--zoom)), 1.35rem));
 }
 
 .login-layout {
   display: grid;
   grid-template-columns: var(--login-width) minmax(0, 1fr);
-  min-height: 100vh;
+  min-height: calc(100vh / var(--zoom));
 }
 
 .login-layout--right {
@@ -493,7 +511,7 @@ body.is-framed .approach__logo {
 .login-layout--carousel {
   display: grid;
   grid-template-columns: var(--carousel-grid-columns);
-  min-height: 100vh;
+  min-height: calc(100vh / var(--zoom));
   height: 100%;
 }
 
@@ -526,7 +544,7 @@ body.is-framed .approach__logo {
   z-index: 5;
   top: clamp(1rem, 4.5cqi, 1.35rem);
   left: clamp(1rem, 4.5cqi, 1.35rem);
-  width: clamp(2rem, 10.4cqi, 2.9rem);
+  width: clamp(2.4rem, 12.48cqi, 3.48rem); /* 20% larger than clamp(2rem, 10.4cqi, 2.9rem) */
   height: auto;
   display: block;
   pointer-events: none;
@@ -579,11 +597,11 @@ body.is-framed .login-layout--carousel .login-panel__mark {
 .login-layout--overlay {
   display: block;
   position: relative;
-  min-height: 100vh;
+  min-height: calc(100vh / var(--zoom));
 }
 
 .login-layout--overlay .showcase {
-  min-height: 100vh;
+  min-height: calc(100vh / var(--zoom));
 }
 
 .login-panel--floating {
@@ -592,8 +610,8 @@ body.is-framed .login-layout--carousel .login-panel__mark {
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: min(26rem, calc(100vw - 2rem));
-  max-height: calc(100vh - 2rem);
+  width: min(26rem, calc(calc(100vw / var(--zoom)) - 2rem));
+  max-height: calc(calc(100vh / var(--zoom)) - 2rem);
   overflow: auto;
   border: 1px solid var(--color-grey-300);
   border-radius: var(--radius-xl);
@@ -609,7 +627,7 @@ body.is-framed .login-layout--carousel .login-panel__mark {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: clamp(2.5rem, 5vw, 4rem);
+  padding: clamp(2.5rem, calc(5vw / var(--zoom)), 4rem);
   background: transparent;
   border-right: 1px solid var(--color-grey-200);
 }
@@ -759,9 +777,9 @@ body.is-framed .login-layout--carousel .login-panel__mark {
   align-items: flex-start;
   justify-content: center;
   padding:
-    clamp(0.5rem, 2vw, 1.25rem)
-    clamp(1rem, 4vw, 2.75rem)
-    clamp(10rem, 26vw, 16rem);
+    clamp(0.5rem, calc(2vw / var(--zoom)), 1.25rem)
+    clamp(1rem, calc(4vw / var(--zoom)), 2.75rem)
+    clamp(10rem, calc(26vw / var(--zoom)), 16rem);
   overflow: visible;
   z-index: 1;
 }
@@ -970,7 +988,7 @@ body.is-framed .login-layout--carousel .login-panel__mark {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: clamp(0.75rem, 3vw, 2rem);
+  padding: clamp(0.75rem, calc(3vw / var(--zoom)), 2rem);
   overflow: visible;
   z-index: 1;
 }
@@ -1411,7 +1429,7 @@ body.is-framed .login-layout--carousel .login-panel__mark {
   -webkit-text-fill-color: transparent;
   color: transparent;
   font-family: var(--font-heading);
-  font-size: clamp(2.25rem, 4vw, 3.25rem);
+  font-size: clamp(2.25rem, calc(4vw / var(--zoom)), 3.25rem);
   font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 1.15;
@@ -1421,7 +1439,7 @@ body.is-framed .login-layout--carousel .login-panel__mark {
   margin: 1rem 0 0;
   max-width: 34ch;
   color: var(--color-grey-100);
-  font-size: clamp(1.05rem, 1.5vw, 1.2rem);
+  font-size: clamp(1.05rem, calc(1.5vw / var(--zoom)), 1.2rem);
   line-height: 1.6;
 }
 
@@ -1468,7 +1486,7 @@ body.is-framed .login-layout--carousel .login-panel__mark {
 /* Approach 1: Horizontal accordion */
 .accordion-showcase {
   display: flex;
-  min-height: 100vh;
+  min-height: calc(100vh / var(--zoom));
 }
 
 .accordion-panel {
@@ -1517,7 +1535,7 @@ body.is-framed .login-layout--carousel .login-panel__mark {
   transform: rotate(180deg);
   color: var(--color-white);
   font-family: var(--font-heading);
-  font-size: clamp(1rem, 1.5vw, 1.2rem);
+  font-size: clamp(1rem, calc(1.5vw / var(--zoom)), 1.2rem);
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -1533,7 +1551,7 @@ body.is-framed .login-layout--carousel .login-panel__mark {
 .accordion-panel__content {
   position: relative;
   z-index: 2;
-  padding: clamp(1.75rem, 4vw, 3.25rem) clamp(1.75rem, 4vw, 3.25rem) clamp(2.75rem, 5vw, 4.5rem);
+  padding: clamp(1.75rem, calc(4vw / var(--zoom)), 3.25rem) clamp(1.75rem, calc(4vw / var(--zoom)), 3.25rem) clamp(2.75rem, calc(5vw / var(--zoom)), 4.5rem);
   visibility: hidden;
   transition: visibility 0s linear var(--content-exit-duration);
 }
@@ -1668,16 +1686,16 @@ body.is-framed .login-layout--carousel .login-panel__mark {
 .accordion-showcase--horizontal .accordion-showcase__header {
   flex-shrink: 0;
   padding:
-    clamp(1.25rem, 2.5vw, 1.75rem)
-    clamp(1.5rem, 3vw, 2.5rem)
-    clamp(0.85rem, 1.8vw, 1.15rem);
+    clamp(1.25rem, calc(2.5vw / var(--zoom)), 1.75rem)
+    clamp(1.5rem, calc(3vw / var(--zoom)), 2.5rem)
+    clamp(0.85rem, calc(1.8vw / var(--zoom)), 1.15rem);
   border-bottom: 1px solid var(--color-grey-300);
 }
 
 .accordion-showcase__title {
   margin: 0;
   font-family: var(--font-heading);
-  font-size: clamp(1.55rem, 2.53vw, 2.01rem);
+  font-size: clamp(1.55rem, calc(2.53vw / var(--zoom)), 2.01rem);
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.2;
@@ -1749,14 +1767,14 @@ body:not(.is-light-cards) .accordion-showcase--horizontal .accordion-panel:not(.
   transform: none;
   justify-content: flex-start;
   align-items: center;
-  padding: 0 clamp(1.25rem, 2.5vw, 2rem);
+  padding: 0 clamp(1.25rem, calc(2.5vw / var(--zoom)), 2rem);
 }
 
 .accordion-showcase--horizontal .accordion-panel__content {
   padding:
-    clamp(1.5rem, 3vw, 2.5rem)
-    clamp(1.75rem, 4vw, 3.25rem)
-    clamp(2rem, 4vw, 3.5rem);
+    clamp(1.5rem, calc(3vw / var(--zoom)), 2.5rem)
+    clamp(1.75rem, calc(4vw / var(--zoom)), 3.25rem)
+    clamp(2rem, calc(4vw / var(--zoom)), 3.5rem);
 }
 
 /* Horizontal cards: text left, graphic right third */
@@ -1776,10 +1794,10 @@ body:not(.is-light-cards) .accordion-showcase--horizontal .accordion-panel:not(.
   width: 100%;
   max-width: 100%;
   padding:
-    clamp(1.25rem, 2.5vw, 2rem)
-    clamp(1rem, 2vw, 1.5rem)
-    clamp(1.25rem, 2.5vw, 2rem)
-    clamp(1.5rem, 3vw, 2.5rem);
+    clamp(1.25rem, calc(2.5vw / var(--zoom)), 2rem)
+    clamp(1rem, calc(2vw / var(--zoom)), 1.5rem)
+    clamp(1.25rem, calc(2.5vw / var(--zoom)), 2rem)
+    clamp(1.5rem, calc(3vw / var(--zoom)), 2.5rem);
 }
 
 .accordion-showcase--horizontal .accordion-panel:not(.is-active) .accordion-panel__hero {
@@ -1794,7 +1812,7 @@ body:not(.is-light-cards) .accordion-showcase--horizontal .accordion-panel:not(.
 .accordion-showcase--horizontal .accordion-panel.is-active .accordion-panel__hero--placeholder {
   left: 66.666%;
   width: 33.333%;
-  margin: clamp(0.65rem, 1.8vw, 1.1rem);
+  margin: clamp(0.65rem, calc(1.8vw / var(--zoom)), 1.1rem);
   border-radius: 0.75rem;
 }
 
@@ -1916,10 +1934,10 @@ body.is-light-cards .accordion-showcase--horizontal .m3-chat-demo__window {
   align-items: center;
   justify-content: flex-end;
   padding:
-    clamp(0.5rem, 1.5vw, 1rem)
-    clamp(0.5rem, 1.5vw, 1rem)
-    clamp(0.5rem, 1.5vw, 1rem)
-    clamp(1rem, 2vw, 1.5rem);
+    clamp(0.5rem, calc(1.5vw / var(--zoom)), 1rem)
+    clamp(0.5rem, calc(1.5vw / var(--zoom)), 1rem)
+    clamp(0.5rem, calc(1.5vw / var(--zoom)), 1rem)
+    clamp(1rem, calc(2vw / var(--zoom)), 1.5rem);
   overflow: visible;
 }
 
@@ -1992,7 +2010,7 @@ body.is-light-cards .accordion-showcase--horizontal .accordion-panel.is-active[d
 .carousel-showcase {
   position: relative;
   height: 100%;
-  min-height: 100vh;
+  min-height: calc(100vh / var(--zoom));
   container-type: inline-size;
   container-name: carousel-showcase;
 }
@@ -2010,9 +2028,9 @@ body.is-light-cards .accordion-showcase--horizontal .accordion-panel.is-active[d
   right: 0;
   left: 0;
   padding:
-    clamp(1.25rem, 2.5vw, 1.75rem)
-    clamp(1.5rem, 3vw, 2.5rem)
-    clamp(0.5rem, 1vw, 0.75rem);
+    clamp(1.25rem, calc(2.5vw / var(--zoom)), 1.75rem)
+    clamp(1.5rem, calc(3vw / var(--zoom)), 2.5rem)
+    clamp(0.5rem, calc(1vw / var(--zoom)), 0.75rem);
   background: transparent;
   border: 0;
   pointer-events: none;
@@ -2035,6 +2053,13 @@ body.is-light-cards .accordion-showcase--horizontal .accordion-panel.is-active[d
   background-clip: text;
   -webkit-text-fill-color: transparent;
   color: transparent;
+}
+
+.carousel-showcase__title-accent sup,
+.accordion-showcase__title-accent sup {
+  font-size: 0.6em;
+  line-height: 0;
+  vertical-align: 0.7em;
 }
 
 body.is-light-cards:not(.is-active-panel-dark) .carousel-showcase__title {
@@ -2089,9 +2114,9 @@ body.is-light-cards:not(.is-active-panel-dark) .carousel-showcase__title {
   grid-template-rows: 1fr;
   align-items: stretch;
   padding:
-    clamp(4.25rem, 7vw, 5.25rem)
+    clamp(4.25rem, calc(7vw / var(--zoom)), 5.25rem)
     0
-    clamp(3.75rem, 6vw, 4.75rem);
+    clamp(3.75rem, calc(6vw / var(--zoom)), 4.75rem);
   background: transparent;
   pointer-events: none;
 }
@@ -2106,10 +2131,10 @@ body.is-light-cards:not(.is-active-panel-dark) .carousel-showcase__title {
   width: 100%;
   max-width: 100%;
   padding:
-    clamp(1rem, 2vw, 1.5rem)
-    clamp(0.85rem, 1.8vw, 1.25rem)
-    clamp(1rem, 2vw, 1.5rem)
-    clamp(1.25rem, 2.5vw, 2rem);
+    clamp(1rem, calc(2vw / var(--zoom)), 1.5rem)
+    clamp(0.85rem, calc(1.8vw / var(--zoom)), 1.25rem)
+    clamp(1rem, calc(2vw / var(--zoom)), 1.5rem)
+    clamp(1.25rem, calc(2.5vw / var(--zoom)), 2rem);
   opacity: 0;
   transform: translateY(0.65rem);
   transition:
@@ -2153,7 +2178,8 @@ body.is-light-cards:not(.is-active-panel-dark) .carousel-showcase__title {
 
 .carousel-showcase .feature-title {
   max-width: 16ch;
-  font-size: clamp(1.73rem, 8.63cqi, 2.59rem);
+  /* ~10% smaller than the original clamp(1.73rem, 8.63cqi, 2.59rem) */
+  font-size: clamp(1.56rem, 7.77cqi, 2.33rem);
   line-height: 1.15;
 }
 
@@ -2173,7 +2199,7 @@ body.is-light-cards:not(.is-active-panel-dark) .carousel-showcase__title {
 .carousel-slide__hero--placeholder {
   left: 62%;
   width: 38%;
-  margin: clamp(0.5rem, 1.4vw, 0.85rem);
+  margin: clamp(0.5rem, calc(1.4vw / var(--zoom)), 0.85rem);
   border-radius: 0.75rem;
 }
 
@@ -2232,10 +2258,10 @@ body.is-light-cards:not(.is-active-panel-dark) .carousel-slide .carousel-slide__
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: clamp(0.85rem, 2vw, 1.25rem);
+  gap: clamp(0.85rem, calc(2vw / var(--zoom)), 1.25rem);
   padding:
-    clamp(0.85rem, 1.8vw, 1.15rem)
-    clamp(1.25rem, 2.5vw, 2rem);
+    clamp(0.85rem, calc(1.8vw / var(--zoom)), 1.15rem)
+    clamp(1.25rem, calc(2.5vw / var(--zoom)), 2rem);
   background: transparent;
   border: 0;
 }
@@ -2328,10 +2354,10 @@ body.is-light-cards:not(.is-active-panel-dark) .carousel-showcase__arrow:hover {
   align-items: center;
   justify-content: flex-end;
   padding:
-    clamp(0.35rem, 1vw, 0.75rem)
-    clamp(0.35rem, 1vw, 0.75rem)
-    clamp(0.35rem, 1vw, 0.75rem)
-    clamp(0.75rem, 1.5vw, 1.1rem);
+    clamp(0.35rem, calc(1vw / var(--zoom)), 0.75rem)
+    clamp(0.35rem, calc(1vw / var(--zoom)), 0.75rem)
+    clamp(0.35rem, calc(1vw / var(--zoom)), 0.75rem)
+    clamp(0.75rem, calc(1.5vw / var(--zoom)), 1.1rem);
   overflow: visible;
 }
 
@@ -2340,10 +2366,10 @@ body.is-light-cards:not(.is-active-panel-dark) .carousel-showcase__arrow:hover {
   align-items: center;
   justify-content: center;
   padding:
-    clamp(0.35rem, 1vw, 0.75rem)
-    clamp(0.35rem, 1vw, 0.75rem)
-    clamp(0.35rem, 1vw, 0.75rem)
-    clamp(0.75rem, 1.5vw, 1.1rem);
+    clamp(0.35rem, calc(1vw / var(--zoom)), 0.75rem)
+    clamp(0.35rem, calc(1vw / var(--zoom)), 0.75rem)
+    clamp(0.35rem, calc(1vw / var(--zoom)), 0.75rem)
+    clamp(0.75rem, calc(1.5vw / var(--zoom)), 1.1rem);
   overflow: visible;
 }
 
@@ -2460,10 +2486,91 @@ body.is-light-cards .carousel-showcase .carousel-slide.is-active[data-product="l
   transform: rotate(6deg) scale(1.0925);
 }
 
+/* Carousel: keep the m3Send lamp and Ads demo in the open space right of the copy. */
+.login-layout--carousel .carousel-slide[data-product="m3send"] .carousel-slide__hero,
+.login-layout--carousel .carousel-slide[data-product="ads"] .carousel-slide__hero {
+  left: var(--carousel-hero-left, 56%);
+  right: 0;
+  width: auto;
+}
+
+/* Carousel: the Ads demo sits at its final size from the start (no shrink-in transition). */
+.carousel-showcase .m3-ads-demo,
+.carousel-showcase .carousel-slide[data-product="ads"] .m3-ads-demo {
+  transform: scale(0.828);
+  transform-origin: center center;
+  transition: none;
+}
+
+/* ── Carousel slide transitions ─────────────────────────────────────
+   Every slide stays dark (no white flash as the old slide leaves), a dark
+   backdrop sits under the track, and slides crossfade slowly. The copy's
+   sideways drift is added in app.js (animateCarouselSwap). */
+body.is-active-panel-dark .carousel-showcase__viewport,
+body:not(.is-light-cards) .carousel-showcase__viewport {
+  background:
+    var(--panel-dark-dots),
+    linear-gradient(145deg, #1e1e1e 0%, #101012 100%);
+  background-size: var(--approach-dot-size) var(--approach-dot-size), auto;
+}
+
+body.is-light-cards.is-active-panel-dark .carousel-slide .carousel-slide__bg {
+  background:
+    var(--panel-dark-dots),
+    linear-gradient(145deg, #1e1e1e 0%, #101012 100%);
+  background-size: var(--approach-dot-size) var(--approach-dot-size), auto;
+}
+
+body.is-light-cards.is-active-panel-dark .carousel-slide .feature-copy {
+  color: var(--color-grey-100);
+}
+
+.carousel-slide {
+  transition:
+    opacity 0.7s cubic-bezier(0.4, 0, 0.2, 1),
+    visibility 0s linear 0.7s;
+}
+
+.carousel-slide.is-active {
+  transition:
+    opacity 0.7s cubic-bezier(0.4, 0, 0.2, 1),
+    visibility 0s linear 0s;
+}
+
+/* Outgoing copy fades out gently instead of snapping. */
+.carousel-slide__content > * {
+  transition:
+    opacity 0.45s cubic-bezier(0.4, 0, 0.2, 1),
+    transform 0.7s var(--ease-out-quart);
+}
+
+.carousel-slide.is-active .carousel-slide__content > * {
+  transition:
+    opacity 0.6s cubic-bezier(0.4, 0, 0.2, 1),
+    transform 0.8s var(--ease-out-quart);
+}
+
+.carousel-slide.is-active .carousel-slide__content > *:nth-child(1) { transition-delay: 0.12s; }
+.carousel-slide.is-active .carousel-slide__content > *:nth-child(2) { transition-delay: 0.18s; }
+.carousel-slide.is-active .carousel-slide__content > *:nth-child(3) { transition-delay: 0.24s; }
+.carousel-slide.is-active .carousel-slide__content > *:nth-child(4) { transition-delay: 0.3s; }
+
+/* No background zoom pop on the carousel. */
+.carousel-slide.is-active .carousel-slide__bg {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .carousel-slide,
+  .carousel-slide.is-active {
+    transition-duration: 0.2s;
+  }
+}
+
 /* Approach 2: Expanding color panels */
 .panel-showcase {
   display: flex;
-  min-height: 100vh;
+  min-height: calc(100vh / var(--zoom));
 }
 
 .color-panel {
@@ -2509,7 +2616,7 @@ body.is-light-cards .carousel-showcase .carousel-slide.is-active[data-product="l
   translate: -50% -50%;
   color: var(--color-white);
   font-family: var(--font-heading);
-  font-size: clamp(1rem, 1.5vw, 1.2rem);
+  font-size: clamp(1rem, calc(1.5vw / var(--zoom)), 1.2rem);
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -2524,7 +2631,7 @@ body.is-light-cards .carousel-showcase .carousel-slide.is-active[data-product="l
 .color-panel__body {
   position: relative;
   z-index: 2;
-  padding: clamp(1.75rem, 3vw, 2.75rem) clamp(1.75rem, 3vw, 2.75rem) clamp(2.75rem, 5vw, 4.5rem);
+  padding: clamp(1.75rem, calc(3vw / var(--zoom)), 2.75rem) clamp(1.75rem, calc(3vw / var(--zoom)), 2.75rem) clamp(2.75rem, calc(5vw / var(--zoom)), 4.5rem);
   visibility: hidden;
   transition: visibility 0s linear var(--content-exit-duration);
 }
@@ -2596,14 +2703,14 @@ body.is-light-cards .carousel-showcase .carousel-slide.is-active[data-product="l
 /* Approach 4: Filmstrip rail */
 .filmstrip-showcase {
   display: flex;
-  min-height: 100vh;
+  min-height: calc(100vh / var(--zoom));
   position: relative;
 }
 
 .filmstrip-track {
   display: flex;
   flex: 1;
-  min-height: 100vh;
+  min-height: calc(100vh / var(--zoom));
 }
 
 .filmstrip-progress {
@@ -2667,7 +2774,7 @@ body.is-light-cards .carousel-showcase .carousel-slide.is-active[data-product="l
   position: absolute;
   inset: auto 0 2.75rem 0;
   z-index: 3;
-  padding: clamp(1.5rem, 4vw, 3rem);
+  padding: clamp(1.5rem, calc(4vw / var(--zoom)), 3rem);
   opacity: 0;
   transform: translateY(1rem);
   transition:
@@ -2808,14 +2915,14 @@ body.is-framed .accordion-showcase--horizontal .accordion-panel:not(.is-active)[
 
 @media (max-width: 960px) {
   .approach-stage {
-    min-height: 100dvh;
+    min-height: calc(100dvh / var(--zoom));
   }
 
   .approach.is-active {
     position: relative;
     inset: auto;
     width: 100%;
-    min-height: 100dvh;
+    min-height: calc(100dvh / var(--zoom));
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
   }
@@ -2852,7 +2959,7 @@ body.is-framed .accordion-showcase--horizontal .accordion-panel:not(.is-active)[
   }
 
   .approach-nav-panel {
-    width: min(18rem, calc(100vw - max(2rem, env(safe-area-inset-left) + env(safe-area-inset-right))));
+    width: min(18rem, calc(calc(100vw / var(--zoom)) - max(2rem, env(safe-area-inset-left) + env(safe-area-inset-right))));
   }
 
   .login-layout,
@@ -2866,7 +2973,7 @@ body.is-framed .accordion-showcase--horizontal .accordion-panel:not(.is-active)[
   .login-layout--carousel.login-layout--right {
     display: grid;
     grid-template-columns: 1fr;
-    grid-template-rows: auto minmax(20rem, 52dvh);
+    grid-template-rows: auto minmax(20rem, calc(52dvh / var(--zoom)));
     min-height: auto;
     height: auto;
   }
@@ -2881,7 +2988,7 @@ body.is-framed .accordion-showcase--horizontal .accordion-panel:not(.is-active)[
   }
 
   .login-layout--carousel .login-panel {
-    padding: clamp(1rem, 4vw, 1.35rem) clamp(1rem, 4vw, 1.25rem);
+    padding: clamp(1rem, calc(4vw / var(--zoom)), 1.35rem) clamp(1rem, calc(4vw / var(--zoom)), 1.25rem);
     border-bottom: 1px solid var(--color-grey-200);
   }
 
@@ -2912,7 +3019,7 @@ body.is-framed .accordion-showcase--horizontal .accordion-panel:not(.is-active)[
   }
 
   .login-layout--overlay .showcase {
-    min-height: 50vh;
+    min-height: calc(50vh / var(--zoom));
   }
 
   .login-panel {
@@ -2922,13 +3029,13 @@ body.is-framed .accordion-showcase--horizontal .accordion-panel:not(.is-active)[
   }
 
   .showcase {
-    min-height: 52dvh;
+    min-height: calc(52dvh / var(--zoom));
   }
 
   .accordion-showcase,
   .panel-showcase,
   .filmstrip-showcase {
-    min-height: 52dvh;
+    min-height: calc(52dvh / var(--zoom));
   }
 
   .carousel-showcase {
@@ -2937,13 +3044,13 @@ body.is-framed .accordion-showcase--horizontal .accordion-panel:not(.is-active)[
 
   .carousel-showcase__header {
     padding:
-      clamp(0.85rem, 3.5vw, 1.15rem)
-      clamp(0.85rem, 4vw, 1.25rem)
-      clamp(0.35rem, 1.5vw, 0.55rem);
+      clamp(0.85rem, calc(3.5vw / var(--zoom)), 1.15rem)
+      clamp(0.85rem, calc(4vw / var(--zoom)), 1.25rem)
+      clamp(0.35rem, calc(1.5vw / var(--zoom)), 0.55rem);
   }
 
   .carousel-showcase__title {
-    font-size: clamp(1.15rem, 5.5vw, 1.44rem);
+    font-size: clamp(1.15rem, calc(5.5vw / var(--zoom)), 1.44rem);
   }
 
   .carousel-slide__overlay,
@@ -2951,34 +3058,34 @@ body.is-framed .accordion-showcase--horizontal .accordion-panel:not(.is-active)[
     grid-template-columns: 1fr;
     grid-template-rows: auto;
     padding:
-      clamp(2.85rem, 9vw, 3.75rem)
-      clamp(0.75rem, 3.5vw, 1rem)
-      clamp(2.75rem, 8vw, 3.5rem);
+      clamp(2.85rem, calc(9vw / var(--zoom)), 3.75rem)
+      clamp(0.75rem, calc(3.5vw / var(--zoom)), 1rem)
+      clamp(2.75rem, calc(8vw / var(--zoom)), 3.5rem);
   }
 
   .login-layout--carousel .carousel-slide__content {
     padding:
-      clamp(0.65rem, 2.5vw, 0.85rem)
-      clamp(0.65rem, 2.5vw, 0.85rem)
-      clamp(0.65rem, 2.5vw, 0.85rem)
-      clamp(0.75rem, 3vw, 1rem);
+      clamp(0.65rem, calc(2.5vw / var(--zoom)), 0.85rem)
+      clamp(0.65rem, calc(2.5vw / var(--zoom)), 0.85rem)
+      clamp(0.65rem, calc(2.5vw / var(--zoom)), 0.85rem)
+      clamp(0.75rem, calc(3vw / var(--zoom)), 1rem);
   }
 
   .carousel-showcase .feature-title {
     max-width: none;
-    font-size: clamp(1.35rem, 6.5vw, 1.85rem);
+    font-size: clamp(1.35rem, calc(6.5vw / var(--zoom)), 1.85rem);
   }
 
   .carousel-showcase .feature-copy {
     max-width: none;
-    font-size: clamp(0.95rem, 3.8vw, 1.08rem);
+    font-size: clamp(0.95rem, calc(3.8vw / var(--zoom)), 1.08rem);
     margin-top: 0.65rem;
   }
 
   .carousel-showcase .feature-cta {
     margin-top: 0.85rem;
-    padding: clamp(0.7rem, 2.5vw, 0.8rem) clamp(1rem, 3.5vw, 1.2rem);
-    font-size: clamp(0.95rem, 3.5vw, 1.05rem);
+    padding: clamp(0.7rem, calc(2.5vw / var(--zoom)), 0.8rem) clamp(1rem, calc(3.5vw / var(--zoom)), 1.2rem);
+    font-size: clamp(0.95rem, calc(3.5vw / var(--zoom)), 1.05rem);
   }
 
   .carousel-showcase .carousel-slide.is-active[data-product="m3pixel"] .feature-hero__earth.earth-container > canvas,
@@ -2998,8 +3105,8 @@ body.is-framed .accordion-showcase--horizontal .accordion-panel:not(.is-active)[
 
   .carousel-showcase__controls {
     padding:
-      clamp(0.65rem, 2.5vw, 0.85rem)
-      clamp(0.85rem, 4vw, 1.15rem)
+      clamp(0.65rem, calc(2.5vw / var(--zoom)), 0.85rem)
+      clamp(0.85rem, calc(4vw / var(--zoom)), 1.15rem)
       max(0.65rem, env(safe-area-inset-bottom, 0px));
   }
 
@@ -3037,15 +3144,15 @@ body.is-framed .accordion-showcase--horizontal .accordion-panel:not(.is-active)[
 @media (max-width: 480px) {
   .login-layout--carousel,
   .login-layout--carousel.login-layout--right {
-    grid-template-rows: auto minmax(18rem, 48dvh);
+    grid-template-rows: auto minmax(18rem, calc(48dvh / var(--zoom)));
   }
 
   .login-layout--carousel .login-panel__mark {
-    width: clamp(1.75rem, 8cqi, 2.25rem);
+    width: clamp(2.1rem, 9.6cqi, 2.7rem);
   }
 
   .carousel-showcase .feature-title {
-    font-size: clamp(1.2rem, 7vw, 1.55rem);
+    font-size: clamp(1.2rem, calc(7vw / var(--zoom)), 1.55rem);
   }
 
   .carousel-showcase__arrow {
@@ -3054,7 +3161,7 @@ body.is-framed .accordion-showcase--horizontal .accordion-panel:not(.is-active)[
   }
 
   .approach-nav-float__toggle {
-    max-width: calc(100vw - max(2rem, env(safe-area-inset-left) + env(safe-area-inset-right)));
+    max-width: calc(calc(100vw / var(--zoom)) - max(2rem, env(safe-area-inset-left) + env(safe-area-inset-right)));
   }
 }
 

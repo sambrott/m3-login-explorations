@@ -4,6 +4,7 @@ const FEATURES = [
     tab: "m3Pixel",
     title: "m3Pixel",
     copy: "See live traffic and performance across your Make Me Modern properties in one place.",
+    hero: "m3pixel",
     tone: "pixel",
     ctaLabel: "Visit m3Pixel",
     ctaUrl: "https://m3pixel.com/",
@@ -13,6 +14,7 @@ const FEATURES = [
     tab: "m3Send",
     title: "m3Send",
     copy: "Send encrypted files and messages to your Make Me Modern team without leaving the portal.",
+    hero: "m3send",
     tone: "send",
     ctaLabel: "Visit m3Send",
     ctaUrl: "https://m3send.com/",
@@ -22,6 +24,7 @@ const FEATURES = [
     tab: "Ads",
     title: "Ads",
     copy: "In-house Google Ads optimization that turns flat campaigns into high-performing placements.",
+    hero: "m3ads",
     tone: "ads",
     ctaLabel: "Explore Ads",
     ctaUrl: "https://makememodern.com/",
@@ -144,7 +147,7 @@ function renderAccordionShowcase(root) {
     root.innerHTML = `
       <header class="accordion-showcase__header">
         <h2 class="accordion-showcase__title">
-          What's New With <span class="accordion-showcase__title-accent">m3</span>?
+          What's New With <span class="accordion-showcase__title-accent">m<sup>3</sup></span>?
         </h2>
       </header>
       <div class="accordion-showcase__panels">${cards}</div>
@@ -164,7 +167,7 @@ function renderCarouselShowcase(root) {
       <div class="carousel-showcase__track">${slides}</div>
       <header class="carousel-showcase__header">
         <h2 class="carousel-showcase__title">
-          What's New With <span class="carousel-showcase__title-accent">m3</span>?
+          What's New With <span class="carousel-showcase__title-accent">m<sup>3</sup></span>?
         </h2>
       </header>
       <footer class="carousel-showcase__controls">

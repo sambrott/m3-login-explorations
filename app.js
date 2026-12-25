@@ -102,7 +102,13 @@ document.querySelectorAll(".field__toggle").forEach((toggle) => {
   });
 });
 
-function setupCyclingCards(root, itemSelector, interval = 4500) {
+// After the user moves the carousel, wait this long before auto-cycling again,
+// then go back to the normal interval.
+const INTERACTION_HOLD_MS = 30000;
+
+function setupCyclingCards(root, itemSelector, interval = 10000) {
+  // Carousel slides are stacked, so hover shouldn't pause/select them.
+  const pauseOnHover = root.dataset.render !== "carousel";
   const items = [...root.querySelectorAll(itemSelector)];
   if (!items.length) return null;
 
@@ -130,16 +136,34 @@ function setupCyclingCards(root, itemSelector, interval = 4500) {
   }
 
   function stop() {
-    clearInterval(timer);
+    clearTimeout(timer);
     timer = null;
   }
 
-  function start() {
+  function canAutoCycle() {
+    if (!document.body.classList.contains("is-auto-cycling")) return false;
+    if (document.body.classList.contains("is-animations-muted")) return false;
+    return !paused && hoveredIndex === null;
+  }
+
+  // One timeout per step so a single step can be longer (after interaction).
+  function scheduleNext(delay) {
     stop();
-    if (!document.body.classList.contains("is-auto-cycling")) return;
-    if (document.body.classList.contains("is-animations-muted")) return;
-    if (paused || hoveredIndex !== null) return;
-    timer = setInterval(() => setActive(index + 1), interval);
+    if (!canAutoCycle()) return;
+    timer = window.setTimeout(() => {
+      timer = null;
+      setActive(index + 1);
+      scheduleNext(interval);
+    }, delay);
+  }
+
+  function start() {
+    scheduleNext(interval);
+  }
+
+  // User clicked an arrow/dot or used the keyboard: hold 30s, then resume.
+  function noteInteraction() {
+    scheduleNext(INTERACTION_HOLD_MS);
   }
 
   function pause() {
@@ -172,7 +196,7 @@ function setupCyclingCards(root, itemSelector, interval = 4500) {
   }
 
   root.addEventListener("pointerenter", (event) => {
-    if (event.pointerType === "touch") return;
+    if (!pauseOnHover || event.pointerType === "touch") return;
     const nextIndex = resolveHoveredItem(event.target);
     if (nextIndex === null || nextIndex < 0) return;
 
@@ -182,7 +206,7 @@ function setupCyclingCards(root, itemSelector, interval = 4500) {
   });
 
   root.addEventListener("pointermove", (event) => {
-    if (event.pointerType === "touch") return;
+    if (!pauseOnHover || event.pointerType === "touch") return;
     const nextIndex = resolveHoveredItem(event.target);
     if (nextIndex === null || nextIndex < 0) return;
     if (nextIndex === hoveredIndex) return;
@@ -193,7 +217,7 @@ function setupCyclingCards(root, itemSelector, interval = 4500) {
   });
 
   root.addEventListener("pointerleave", (event) => {
-    if (event.pointerType === "touch") return;
+    if (!pauseOnHover || event.pointerType === "touch") return;
     if (root.contains(event.relatedTarget)) return;
 
     hoveredIndex = null;
@@ -203,6 +227,7 @@ function setupCyclingCards(root, itemSelector, interval = 4500) {
 
   items.forEach((item, i) => {
     item.addEventListener("focusin", () => {
+      if (!pauseOnHover) return;
       hoveredIndex = i;
       clearTimeout(resumeTimer);
       setActive(i);
@@ -210,13 +235,14 @@ function setupCyclingCards(root, itemSelector, interval = 4500) {
     });
 
     item.addEventListener("focusout", (event) => {
+      if (!pauseOnHover) return;
       if (root.contains(event.relatedTarget)) return;
       hoveredIndex = null;
       scheduleResume();
     });
   });
 
-  return { setActive, getIndex, start, stop, pause, resume: scheduleResume };
+  return { setActive, getIndex, start, stop, pause, resume: scheduleResume, noteInteraction };
 }
 
 function setupCarouselControls(root) {
@@ -244,10 +270,38 @@ function setupCarouselControls(root) {
     });
   }
 
+  // Direction of the next slide change: 1 = forward, -1 = back.
+  let pendingDirection = 1;
+  let lastIndex = Math.max(0, slides.findIndex((slide) => slide.classList.contains("is-active")));
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  // Soft sideways drift on the copy + hero while the slides crossfade (CSS).
+  function animateCarouselSwap(fromSlide, toSlide, direction) {
+    if (reduceMotion.matches || !fromSlide || !toSlide || fromSlide === toSlide) return;
+    const distance = 28 * direction;
+    const easing = "cubic-bezier(0.22, 1, 0.36, 1)";
+    const parts = (slide) => slide.querySelectorAll(".carousel-slide__overlay, .carousel-slide__hero");
+
+    parts(fromSlide).forEach((el) => {
+      el.animate(
+        [{ translate: "0 0" }, { translate: `${-distance}px 0` }],
+        { duration: 700, easing }
+      );
+    });
+    parts(toSlide).forEach((el) => {
+      el.animate(
+        [{ translate: `${distance}px 0` }, { translate: "0 0" }],
+        { duration: 900, easing }
+      );
+    });
+  }
+
   function navigate(delta) {
     const cycler = cyclers.get(approach.id);
     if (!cycler) return;
+    pendingDirection = delta < 0 ? -1 : 1;
     cycler.setActive(cycler.getIndex() + delta);
+    cycler.noteInteraction();
   }
 
   prevBtn?.addEventListener("click", () => navigate(-1));
@@ -257,7 +311,10 @@ function setupCarouselControls(root) {
     dot.addEventListener("click", () => {
       const cycler = cyclers.get(approach.id);
       if (!cycler) return;
-      cycler.setActive(Number(dot.dataset.slideIndex));
+      const target = Number(dot.dataset.slideIndex);
+      pendingDirection = target < cycler.getIndex() ? -1 : 1;
+      cycler.setActive(target);
+      cycler.noteInteraction();
     });
   });
 
@@ -278,6 +335,12 @@ function setupCarouselControls(root) {
 
   window.addEventListener("m3:cards-changed", () => {
     if (!approach.classList.contains("is-active")) return;
+    const activeIndex = slides.findIndex((slide) => slide.classList.contains("is-active"));
+    if (activeIndex >= 0 && activeIndex !== lastIndex) {
+      animateCarouselSwap(slides[lastIndex], slides[activeIndex], pendingDirection);
+      lastIndex = activeIndex;
+    }
+    pendingDirection = 1; // auto-cycle and anything else moves forward
     syncCarouselUi();
   });
 
@@ -288,7 +351,7 @@ document.querySelectorAll("[data-cycling]").forEach((root) => {
   const approach = root.closest(".approach");
   if (!approach) return;
 
-  const cycler = setupCyclingCards(root, root.dataset.cycling, Number(root.dataset.interval) || 4500);
+  const cycler = setupCyclingCards(root, root.dataset.cycling, Number(root.dataset.interval) || 10000);
   if (cycler) cyclers.set(approach.id, cycler);
 });
 
@@ -315,12 +378,12 @@ const FRAME_INSET_MAX_PX = 56;
 const DEFAULT_FRAMED = true;
 const DEFAULT_LIGHT_CARDS = true;
 const DEFAULT_ACTIVE_PANEL_DARK = true;
-const DEFAULT_AUTO_CYCLE = false;
+const DEFAULT_AUTO_CYCLE = true;
 const DEFAULT_ANIMATIONS_MUTED = false;
 const DEFAULT_APPROACH = "carousel-right";
 const DEFAULT_FRAME_SIZE_LEVEL = 4;
 const DEFAULT_FRAME_INSET_LEVEL = 0;
-const DEFAULT_CAROUSEL_SPLIT_LEVEL = 5;
+const DEFAULT_CAROUSEL_SPLIT_LEVEL = 10;
 
 function scheduleHeroResize() {
   window.setTimeout(() => {
@@ -668,7 +731,9 @@ syncAnimationsMuted(DEFAULT_ANIMATIONS_MUTED);
 
 applyFrameSize(frameSizeSlider?.value ?? DEFAULT_FRAME_SIZE_LEVEL);
 applyFrameInset(frameInsetSlider?.value ?? DEFAULT_FRAME_INSET_LEVEL);
-applyCarouselSplit(carouselSplitSlider?.value ?? DEFAULT_CAROUSEL_SPLIT_LEVEL);
+// Always start at the default (the browser can restore an old slider value on reload).
+if (carouselSplitSlider) carouselSplitSlider.value = String(DEFAULT_CAROUSEL_SPLIT_LEVEL);
+applyCarouselSplit(DEFAULT_CAROUSEL_SPLIT_LEVEL);
 syncCarouselSplitControls(isCarouselApproach(DEFAULT_APPROACH));
 
 window.addEventListener("resize", scheduleHeroResize, { passive: true });
