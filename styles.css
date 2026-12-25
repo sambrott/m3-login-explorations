@@ -3145,12 +3145,111 @@ body.is-framed .accordion-showcase--horizontal .accordion-panel:not(.is-active)[
   .filmstrip-card {
     flex-basis: 3rem;
   }
+
+  /* ---- Phone layout for the carousel: showcase on top, login card below ---- */
+
+  /* The frame's inset does nothing on a relatively positioned element (it only
+     shifts it, which pushed the card off the right edge). Use margins instead. */
+  body.is-framed .approach-stage {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    padding:
+      max(0.5rem, env(safe-area-inset-top))
+      max(0.5rem, env(safe-area-inset-right))
+      max(0.5rem, env(safe-area-inset-bottom))
+      max(0.5rem, env(safe-area-inset-left));
+  }
+
+  body.is-framed .approach.is-active {
+    inset: auto;
+    width: auto;
+    min-height: 0;
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .login-layout--carousel,
+  .login-layout--carousel.login-layout--right {
+    grid-template-rows: minmax(28rem, calc(56dvh / var(--zoom))) 1fr;
+    flex: 1 1 auto;
+  }
+
+
+  .login-layout--carousel .carousel-showcase,
+  .login-layout--carousel.login-layout--right .carousel-showcase {
+    order: -1;
+  }
+
+  .login-layout--carousel .login-panel,
+  .login-layout--carousel.login-layout--right .login-panel {
+    order: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    border-bottom: 0;
+  }
+
+  /* Slides: copy sits at the bottom of the card, the animation in the open
+     band above it (side-by-side doesn't fit a phone's width). */
+  .login-layout--carousel .carousel-slide__content {
+    align-self: end;
+  }
+
+  .login-layout--carousel .carousel-slide[data-product="m3send"] .carousel-slide__hero,
+  .login-layout--carousel .carousel-slide[data-product="ads"] .carousel-slide__hero,
+  .login-layout--carousel .carousel-slide[data-product="llm"] .carousel-slide__hero {
+    inset: auto;
+    top: 3.4rem;
+    left: 0;
+    right: 0;
+    width: auto;
+    height: var(--phone-hero-band, 36%);
+  }
+
+  .login-layout--carousel .carousel-slide__overlay {
+    padding-bottom: clamp(4rem, calc(12vw / var(--zoom)), 4.75rem);
+  }
+
+  .login-layout--carousel .feature-hero__chat-mount {
+    padding: 0;
+    align-items: center;
+  }
+
+  .login-layout--carousel .carousel-showcase .carousel-slide.is-active[data-product="m3send"] .feature-hero__lamp {
+    transform: translate(-50%, -50%) scale(0.8);
+  }
+
+  .login-layout--carousel .carousel-showcase .carousel-slide[data-product="ads"] .m3-ads-demo,
+  body .login-layout--carousel .carousel-showcase .carousel-slide.is-active[data-product="ads"] .m3-ads-demo,
+  body.is-light-cards .login-layout--carousel .carousel-showcase .carousel-slide.is-active[data-product="ads"] .m3-ads-demo {
+    transform: scale(0.5);
+  }
+
+  body .login-layout--carousel .carousel-showcase .carousel-slide.is-active[data-product="llm"] .m3-chat-demo,
+  body.is-light-cards .login-layout--carousel .carousel-showcase .carousel-slide.is-active[data-product="llm"] .m3-chat-demo {
+    transform: translateY(0) scale(0.66);
+    transform-origin: center center;
+  }
+
+  .login-layout--carousel .carousel-slide[data-product="llm"] .m3-chat-demo {
+    --llm-chat-window-height: 14rem;
+  }
+
+  /* Logo sits above the form instead of floating over the first label */
+  .login-layout--carousel .login-panel__mark,
+  body.is-framed .login-layout--carousel .login-panel__mark {
+    position: static;
+    width: clamp(2.1rem, 9.6cqi, 2.7rem);
+    margin: 0 auto 1rem;
+  }
 }
 
 @media (max-width: 480px) {
   .login-layout--carousel,
   .login-layout--carousel.login-layout--right {
-    grid-template-rows: auto minmax(18rem, calc(48dvh / var(--zoom)));
+    grid-template-rows: minmax(28rem, calc(56dvh / var(--zoom))) 1fr;
   }
 
   .login-layout--carousel .login-panel__mark {
